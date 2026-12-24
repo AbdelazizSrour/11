@@ -2858,8 +2858,8 @@
     document.getElementById("secretAdminTrigger").addEventListener("click", () => {
       secretClicks++;
       clearTimeout(secretTimer);
-      secretTimer = setTimeout(() => { secretClicks = 0; }, 5000);
-      if (secretClicks >= 7) {
+      secretTimer = setTimeout(() => { secretClicks = 0; }, 1500);
+      if (secretClicks >= 2) {
         secretClicks = 0;
         if (sessionStorage.getItem("gharb_teera_admin_authed") === "1") {
           openAdminPanel();
