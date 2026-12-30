@@ -92,7 +92,7 @@
       gap: 10px;
       min-width: 0;
     }
-    /* Hidden 7-click school icon trigger */
+    /* Hidden school icon trigger */
     .secret-school-trigger {
       width: 24px;
       height: 24px;
@@ -103,14 +103,14 @@
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      cursor: default;
+      cursor: pointer;
       padding: 0;
       flex-shrink: 0;
-      transition: color 0.25s, transform 0.15s;
+      transition: opacity 0.25s, transform 0.15s;
       user-select: none;
       -webkit-tap-highlight-color: transparent;
     }
-    .secret-school-trigger:hover { color: rgba(232, 185, 62, 0.30); }
+    .secret-school-trigger:hover { color: #ffffff; opacity: 0.85; }
     .secret-school-trigger:active { transform: scale(0.92); }
     .secret-school-trigger svg { width: 15px; height: 15px; }
 
@@ -609,6 +609,25 @@
       transition: transform 0.35s ease;
     }
     .post-img-wrap:hover img { transform: scale(1.04); }
+    .post-video-wrap {
+      position: relative;
+      height: 215px;
+      background: linear-gradient(135deg, #1b1f4f 0%, #0b0e26 100%);
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+    .post-video-wrap video {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      background: #000;
+    }
+    .post-video-wrap:hover .play-overlay {
+      transform: scale(1.08);
+    }
     .post-body {
       padding: 18px;
       display: flex;
@@ -1715,8 +1734,8 @@
               <input type="hidden" id="editPostId" />
               <div class="form-grid">
                 <div class="form-group">
-                  <label class="form-label">عنوان المنشور *</label>
-                  <input id="postTitleInput" class="form-control" type="text" required placeholder="مثال: موعد امتحانات نصف العام..." />
+                  <label class="form-label">عنوان المنشور (اختياري)</label>
+                  <input id="postTitleInput" class="form-control" type="text" placeholder="اتركه فارغاً إن لم ترغب بكتابة عنوان..." />
                 </div>
                 <div class="form-group">
                   <label class="form-label">التصنيف</label>
@@ -1731,11 +1750,19 @@
                   <label class="form-label">نص المنشور *</label>
                   <textarea id="postContentInput" class="form-control" required placeholder="اكتب تفاصيل المنشور أو الإعلان هنا..."></textarea>
                 </div>
-                <div class="form-group">
-                  <label class="form-label">صورة مرفقة (اختياري — رابط مباشر أو رفع من الجهاز)</label>
+                <div class="form-group full">
+                  <label class="form-label">مرفق المنشور (اختياري — صورة أو فيديو)</label>
+                  <select id="postMediaTypeInput" class="form-control" onchange="updatePostMediaUI()">
+                    <option value="none">بدون صورة أو فيديو</option>
+                    <option value="image">🖼️ إرفاق صورة (من الجهاز أو رابط مباشر)</option>
+                    <option value="video">🎬 إرفاق فيديو (من الجهاز أو رابط YouTube / Google Drive / MP4)</option>
+                  </select>
+                </div>
+                <div class="form-group" id="postImgUrlGroup" style="display:none;">
+                  <label class="form-label">رابط الصورة المباشر (اختياري)</label>
                   <input id="postImageUrlInput" class="form-control" type="url" placeholder="https://..." />
                 </div>
-                <div class="form-group">
+                <div class="form-group" id="postImgFileGroup" style="display:none;">
                   <label class="form-label">أو ارفع صورة من جهازك (تُضغط تلقائياً)</label>
                   <input id="postImageFileInput" class="form-control" type="file" accept="image/*" onchange="handlePostImageUpload(this)" />
                 </div>
@@ -1743,6 +1770,21 @@
                   <div style="display:flex; align-items:center; gap:12px;">
                     <img id="postImgPreview" src="" alt="" style="height:80px;border-radius:10px;border:1px solid var(--border);" />
                     <button class="btn btn-danger btn-sm" type="button" onclick="clearPostImage()">إزالة الصورة</button>
+                  </div>
+                </div>
+                <div class="form-group" id="postVidUrlGroup" style="display:none;">
+                  <label class="form-label">رابط الفيديو (YouTube / Google Drive / MP4)</label>
+                  <input id="postVideoUrlInput" class="form-control" type="url" placeholder="https://youtube.com/watch?v=... أو رابط Drive أو MP4" />
+                </div>
+                <div class="form-group" id="postVidFileGroup" style="display:none;">
+                  <label class="form-label">أو ارفع فيديو من جهازك</label>
+                  <input id="postVideoFileInput" class="form-control" type="file" accept="video/*" onchange="handlePostVideoUpload(this)" />
+                  <span class="form-hint">للفيديوهات الأكبر من 680 كيلوبايت يُفضّل رفعها على YouTube أو Google Drive ولصق الرابط لتناسب حد قاعدة البيانات المجانية.</span>
+                </div>
+                <div class="form-group full" id="postVidPreviewWrap" style="display:none;">
+                  <div style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:12px; background:#fff; padding:10px 14px; border-radius:10px; border:1px solid var(--border);">
+                    <span id="postVidPreviewText" style="font-weight:700; font-size:0.86rem; color:var(--success);"></span>
+                    <button class="btn btn-danger btn-sm" type="button" onclick="clearPostVideo()">إزالة الفيديو</button>
                   </div>
                 </div>
                 <div class="form-group full" style="flex-direction:row; align-items:center; justify-content:space-between; flex-wrap:wrap;">
@@ -2206,6 +2248,8 @@
       matGrade: 1,
       matType: "all",
       postPendingImg: "",
+      postPendingVideo: "",
+      postPendingVideoName: "",
       schedPendingImg: "",
       matPendingFile: "",
       matPendingFileName: "",
@@ -2571,11 +2615,31 @@
         </div>`;
         return;
       }
-      wrap.innerHTML = list.map(p => `
+      wrap.innerHTML = list.map(p => {
+        let mediaHtml = "";
+        if (p.videoUrl) {
+          const info = getVideoEmbedInfo(p.videoUrl);
+          if (info.kind === "video") {
+            mediaHtml = `<div class="post-video-wrap">
+              <video src="${esc(info.embedUrl)}" controls preload="metadata"></video>
+              <span class="type-pill-float">🎬 فيديو</span>
+            </div>`;
+          } else {
+            mediaHtml = `<div class="post-video-wrap" onclick="openPostVideoViewer('${esc(p.id)}')">
+              <span class="type-pill-float">🎬 فيديو</span>
+              <div class="play-overlay">
+                <svg width="26" height="26" viewBox="0 0 24 24" fill="currentColor"><polygon points="6 3 20 12 6 21 6 3"/></svg>
+              </div>
+            </div>`;
+          }
+        } else if (p.imageUrl) {
+          mediaHtml = `<div class="post-img-wrap" onclick="openLightbox('${esc(p.imageUrl)}', '${esc(p.title || "صورة المنشور")}')">
+            <img src="${esc(p.imageUrl)}" alt="${esc(p.title || "صورة المنشور")}" loading="lazy" />
+          </div>`;
+        }
+        return `
         <article class="post-card ${p.pinned ? "pinned" : ""}">
-          ${p.imageUrl ? `<div class="post-img-wrap" onclick="openLightbox('${esc(p.imageUrl)}', '${esc(p.title)}')">
-            <img src="${esc(p.imageUrl)}" alt="${esc(p.title)}" loading="lazy" />
-          </div>` : ""}
+          ${mediaHtml}
           <div class="post-body">
             <div class="post-meta">
               <div style="display:flex; gap:6px; flex-wrap:wrap;">
@@ -2584,11 +2648,12 @@
               </div>
               <span>${formatDate(p.createdAt)}</span>
             </div>
-            <h3 class="post-title">${esc(p.title)}</h3>
+            ${p.title ? `<h3 class="post-title">${esc(p.title)}</h3>` : ""}
             <p class="post-content">${esc(p.content)}</p>
           </div>
         </article>
-      `).join("");
+      `;
+      }).join("");
     };
 
     function renderSchedulesView() {
@@ -2850,6 +2915,26 @@
       }
       document.getElementById("mediaViewerModal").classList.add("open");
     };
+    window.openPostVideoViewer = function(id) {
+      const p = state.posts.find(x => x.id === id);
+      if (!p || !p.videoUrl) return;
+      document.getElementById("mediaViewerTitle").textContent = p.title || "فيديو المنشور";
+      const extBtn = document.getElementById("mediaViewerExtBtn");
+      extBtn.href = p.videoUrl;
+      if (p.videoUrl.startsWith("data:")) extBtn.setAttribute("download", p.videoFileName || "video.mp4");
+      else extBtn.removeAttribute("download");
+
+      const body = document.getElementById("mediaViewerBody");
+      const info = getVideoEmbedInfo(p.videoUrl);
+      if (info.kind === "iframe") {
+        body.innerHTML = `<iframe class="media-frame" src="${esc(info.embedUrl)}" allowfullscreen allow="autoplay; encrypted-media"></iframe>`;
+      } else if (info.kind === "video") {
+        body.innerHTML = `<video class="media-frame" src="${esc(info.embedUrl)}" controls autoplay></video>`;
+      } else {
+        body.innerHTML = `<div class="empty-state"><h4>هذا الرابط خارجي</h4><p style="margin-bottom:12px;">اضغط الزر التالي لفتح الفيديو في نافذة جديدة.</p><a class="btn btn-gold" href="${esc(p.videoUrl)}" target="_blank" rel="noopener noreferrer">مشاهدة الفيديو ↗</a></div>`;
+      }
+      document.getElementById("mediaViewerModal").classList.add("open");
+    };
     window.closeMediaViewer = function() {
       document.getElementById("mediaViewerBody").innerHTML = "";
       document.getElementById("mediaViewerModal").classList.remove("open");
@@ -2965,6 +3050,21 @@
     };
 
     // ===== Admin: POSTS =====
+    window.updatePostMediaUI = function() {
+      const mode = document.getElementById("postMediaTypeInput").value;
+      document.getElementById("postImgUrlGroup").style.display = mode === "image" ? "flex" : "none";
+      document.getElementById("postImgFileGroup").style.display = mode === "image" ? "flex" : "none";
+      document.getElementById("postVidUrlGroup").style.display = mode === "video" ? "flex" : "none";
+      document.getElementById("postVidFileGroup").style.display = mode === "video" ? "flex" : "none";
+      if (mode !== "image") document.getElementById("postImgPreviewWrap").style.display = "none";
+      else if (state.postPendingImg || document.getElementById("postImageUrlInput").value.trim()) {
+        document.getElementById("postImgPreviewWrap").style.display = "block";
+      }
+      if (mode !== "video") document.getElementById("postVidPreviewWrap").style.display = "none";
+      else if (state.postPendingVideo) {
+        document.getElementById("postVidPreviewWrap").style.display = "block";
+      }
+    };
     window.handlePostImageUpload = async function(input) {
       const file = input.files?.[0];
       if (!file) return;
@@ -2983,28 +3083,69 @@
       document.getElementById("postImageUrlInput").value = "";
       document.getElementById("postImgPreviewWrap").style.display = "none";
     };
+    window.handlePostVideoUpload = function(input) {
+      const file = input.files?.[0];
+      if (!file) return;
+      if (file.size > 680 * 1024) {
+        toast("حجم الفيديو أكبر من حد قاعدة البيانات المجانية (680KB) — يُرجى رفعه على YouTube أو Google Drive ولصق الرابط.", "error");
+        input.value = "";
+        return;
+      }
+      const reader = new FileReader();
+      reader.onload = () => {
+        state.postPendingVideo = reader.result;
+        state.postPendingVideoName = file.name;
+        document.getElementById("postVideoUrlInput").value = "";
+        document.getElementById("postVidPreviewText").textContent = `✓ تم تجهيز الفيديو: ${file.name} (${Math.round(file.size / 1024)} KB)`;
+        document.getElementById("postVidPreviewWrap").style.display = "block";
+        toast("تم تجهيز الفيديو بنجاح");
+      };
+      reader.readAsDataURL(file);
+    };
+    window.clearPostVideo = function() {
+      state.postPendingVideo = "";
+      state.postPendingVideoName = "";
+      document.getElementById("postVideoFileInput").value = "";
+      document.getElementById("postVideoUrlInput").value = "";
+      document.getElementById("postVidPreviewWrap").style.display = "none";
+    };
     window.resetPostForm = function() {
       document.getElementById("editPostId").value = "";
       document.getElementById("postTitleInput").value = "";
       document.getElementById("postCatInput").value = "إعلان عام";
       document.getElementById("postContentInput").value = "";
       document.getElementById("postPinnedInput").checked = false;
+      document.getElementById("postMediaTypeInput").value = "none";
       document.getElementById("postFormHeading").textContent = "إضافة منشور جديد";
       document.getElementById("savePostBtn").textContent = "نشر المنشور";
       clearPostImage();
+      clearPostVideo();
+      updatePostMediaUI();
     };
     window.savePost = async function(e) {
       e.preventDefault();
       const id = document.getElementById("editPostId").value || "post_" + Date.now();
       const existing = state.posts.find(p => p.id === id);
-      const urlVal = document.getElementById("postImageUrlInput").value.trim();
-      const imgFinal = state.postPendingImg || urlVal || (existing && !state.postPendingImg && urlVal === "" && document.getElementById("postImgPreviewWrap").style.display === "block" ? existing.imageUrl : "");
+      const mediaType = document.getElementById("postMediaTypeInput").value;
+      let imgFinal = "";
+      let vidFinal = "";
+      let vidFileName = "";
+      if (mediaType === "image") {
+        const urlVal = document.getElementById("postImageUrlInput").value.trim();
+        imgFinal = state.postPendingImg || urlVal || (existing && document.getElementById("postImgPreviewWrap").style.display === "block" ? existing.imageUrl : "");
+      } else if (mediaType === "video") {
+        const vidUrlVal = document.getElementById("postVideoUrlInput").value.trim();
+        vidFinal = state.postPendingVideo || vidUrlVal || (existing && document.getElementById("postVidPreviewWrap").style.display === "block" ? existing.videoUrl : "");
+        vidFileName = state.postPendingVideoName || existing?.videoFileName || "";
+      }
       const post = {
         id,
         title: document.getElementById("postTitleInput").value.trim(),
         category: document.getElementById("postCatInput").value,
         content: document.getElementById("postContentInput").value.trim(),
         imageUrl: imgFinal || "",
+        videoUrl: vidFinal || "",
+        videoFileName: vidFileName || "",
         pinned: document.getElementById("postPinnedInput").checked,
         createdAt: existing?.createdAt || Date.now()
       };
@@ -3024,19 +3165,32 @@
       document.getElementById("postCatInput").value = p.category || "إعلان عام";
       document.getElementById("postContentInput").value = p.content || "";
       document.getElementById("postPinnedInput").checked = Boolean(p.pinned);
-      if (p.imageUrl) {
+      clearPostImage();
+      clearPostVideo();
+      if (p.videoUrl) {
+        document.getElementById("postMediaTypeInput").value = "video";
+        if (p.videoUrl.startsWith("data:")) {
+          state.postPendingVideo = p.videoUrl;
+          state.postPendingVideoName = p.videoFileName || "فيديو محفوظ";
+          document.getElementById("postVidPreviewText").textContent = `✓ فيديو محفوظ: ${state.postPendingVideoName}`;
+          document.getElementById("postVidPreviewWrap").style.display = "block";
+        } else {
+          document.getElementById("postVideoUrlInput").value = p.videoUrl;
+        }
+      } else if (p.imageUrl) {
+        document.getElementById("postMediaTypeInput").value = "image";
         if (p.imageUrl.startsWith("data:")) {
           state.postPendingImg = p.imageUrl;
           document.getElementById("postImageUrlInput").value = "";
         } else {
-          state.postPendingImg = "";
           document.getElementById("postImageUrlInput").value = p.imageUrl;
         }
         document.getElementById("postImgPreview").src = p.imageUrl;
         document.getElementById("postImgPreviewWrap").style.display = "block";
       } else {
-        clearPostImage();
+        document.getElementById("postMediaTypeInput").value = "none";
       }
+      updatePostMediaUI();
       document.getElementById("postFormHeading").textContent = "تعديل منشور";
       document.getElementById("savePostBtn").textContent = "حفظ التعديل";
       document.getElementById("pane-posts").scrollIntoView({ behavior: "smooth" });
@@ -3054,12 +3208,17 @@
         list.innerHTML = `<div class="empty-state"><h4>لا توجد منشورات بعد</h4></div>`;
         return;
       }
-      list.innerHTML = state.posts.map(p => `
+      list.innerHTML = state.posts.map(p => {
+        const displayTitle = p.title || (p.content ? p.content.slice(0, 50) + (p.content.length > 50 ? "..." : "") : "منشور بدون عنوان");
+        const thumbContent = p.imageUrl
+          ? `<img src="${esc(p.imageUrl)}" alt="" />`
+          : p.videoUrl ? "🎬 فيديو" : "خبر";
+        return `
         <div class="admin-item-row">
           <div class="admin-item-info">
-            <div class="admin-item-thumb">${p.imageUrl ? `<img src="${esc(p.imageUrl)}" alt="" />` : "خبر"}</div>
+            <div class="admin-item-thumb">${thumbContent}</div>
             <div class="admin-item-text">
-              <strong>${p.pinned ? "📌 " : ""}${esc(p.title)}</strong>
+              <strong>${p.pinned ? "📌 " : ""}${esc(displayTitle)}</strong>
               <small>${esc(p.category)} • ${formatDate(p.createdAt)}</small>
             </div>
           </div>
@@ -3068,7 +3227,8 @@
             <button class="btn btn-danger btn-sm" type="button" onclick="deletePost('${esc(p.id)}')">حذف</button>
           </div>
         </div>
-      `).join("");
+      `;
+      }).join("");
     }
 
     // ===== Admin: SCHEDULES (IMAGES ONLY) =====
